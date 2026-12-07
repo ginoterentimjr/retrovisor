@@ -4,9 +4,13 @@ import ServiceManagement
 @main
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    /// Referência forte: NSApplication.delegate é fraca.
+    private static var shared: AppDelegate?
+
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
+        shared = delegate
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
         app.run()
