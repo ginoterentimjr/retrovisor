@@ -1,0 +1,68 @@
+# Retrovisor
+
+Uma miniatura flutuante que mostra, ao vivo, o que está em **outra tela** do Mac — como um retrovisor.
+
+Com vários monitores ligados, você coloca uma janelinha na Tela 2 e vê nela o que está sendo projetado na Tela 3 (ou na 1), sem virar a cabeça. Pode abrir quantas miniaturas quiser, cada uma mostrando uma tela.
+
+![Ícone](Resources/icon-1024.png)
+
+## Instalar
+
+Abra o **Terminal** e cole:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ginoterentimjr/retrovisor/main/install.sh | bash
+```
+
+O comando baixa a versão mais recente, coloca o app em **Aplicativos** e abre.
+O mesmo comando serve para **atualizar**.
+
+Ou baixe o `Retrovisor.zip` na página [Releases](https://github.com/ginoterentimjr/retrovisor/releases/latest), descompacte e arraste para Aplicativos. Como o app não é assinado pela Apple, na primeira abertura use **botão direito › Abrir** (ou Ajustes do Sistema › Privacidade e Segurança › **Abrir Mesmo Assim**).
+
+### Permissão (uma vez)
+
+Na primeira vez, o macOS pede permissão para **Gravação de Tela**. Ative o **Retrovisor** em
+*Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela* e abra o app de novo.
+
+Requer macOS 13 (Ventura) ou mais recente. Funciona em Macs com Apple Silicon e Intel.
+
+## Como usar
+
+| Ação | Como fazer |
+|---|---|
+| Escolher qual tela mostrar | **Botão direito** na miniatura › escolha *Tela 1, 2, 3…* |
+| Passar para a próxima tela | **Clique duplo** na miniatura |
+| Ir direto para uma tela | Com a miniatura selecionada, tecle **1** a **9** |
+| Saber qual monitor é qual | Ícone na barra de menus › **Identificar as telas** (⌘I) |
+| Mover / redimensionar | Arraste a miniatura; puxe as bordas |
+| Nova miniatura | Ícone na barra de menus › **Nova miniatura** (⌘N) |
+
+No botão direito também estão:
+
+- **Tamanho**: 1/6, 1/4, 1/3 ou metade da tela.
+- **Fluidez**: 5, 15, 30 ou 60 quadros por segundo (menos quadros = menos bateria).
+- **Opacidade**: 100%, 85%, 70% ou 50%.
+- **Sempre na frente**: a miniatura fica por cima das outras janelas.
+- **Mostrar o cursor do mouse** na imagem espelhada.
+- **Esconder ao compartilhar a tela**: tenta deixar a miniatura de fora quando você compartilha a tela no Teams, Zoom ou Meet (nem todo app respeita).
+
+As telas são numeradas **da esquerda para a direita**, conforme a disposição em Ajustes › Telas.
+As miniaturas, com posição, tamanho e tela escolhida, voltam do jeito que estavam quando você reabre o app.
+No ícone da barra de menus dá para ligar **Abrir ao iniciar o Mac**.
+
+O Retrovisor não aparece no Dock: ele vive no ícone da barra de menus, no alto da tela.
+
+## Compilar a partir do código
+
+Num Mac com as ferramentas de linha de comando do Xcode (`xcode-select --install`):
+
+```bash
+./scripts/build.sh
+open build/Retrovisor.app
+```
+
+A cada envio para o branch `main`, o GitHub Actions compila o app num Mac e publica uma versão nova em *Releases*.
+
+## Como funciona
+
+Swift + AppKit, usando o **ScreenCaptureKit** da Apple para capturar a tela escolhida já no tamanho da miniatura (leve para o processador). As próprias miniaturas são excluídas da captura, para não haver o efeito "espelho dentro do espelho".
