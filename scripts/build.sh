@@ -12,7 +12,7 @@ rm -rf build dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" dist
 
 for arch in arm64 x86_64; do
-  echo "Compilando para $arch…"
+  echo "Compilando para ${arch}..."
   swiftc -O -swift-version 5 \
     -target "$arch-apple-macos13.0" \
     -o "build/Retrovisor-$arch" \
