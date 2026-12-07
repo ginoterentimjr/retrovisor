@@ -13,7 +13,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" dist
 
 for arch in arm64 x86_64; do
   echo "Compilando para ${arch}..."
-  swiftc -O -swift-version 5 \
+  swiftc -O -swift-version 5 -parse-as-library \
     -target "$arch-apple-macos13.0" \
     -o "build/Retrovisor-$arch" \
     Sources/*.swift \

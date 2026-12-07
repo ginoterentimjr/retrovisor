@@ -1,8 +1,17 @@
 import Cocoa
 import ServiceManagement
 
+@main
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+
     private var statusItem: NSStatusItem!
     private var controllers: [MirrorController] = []
     private let identifier = ScreenIdentifier()
