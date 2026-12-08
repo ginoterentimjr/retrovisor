@@ -1,0 +1,27 @@
+#!/bin/bash
+# Depois de instalar: se a assinatura mudou, zera as permissões antigas (que não valem mais) e abre o app.
+APP="/Applications/Retrovisor.app"
+STATE="/tmp/retrovisor-assinatura-antiga"
+ID="br.com.ginoterentim.retrovisor"
+USER_NAME="$(stat -f%Su /dev/console 2>/dev/null)"
+
+if [ -f "$STATE" ]; then
+  OLD_AUTH="$(grep -E '^Authority=' "$STATE" | head -1)"
+  NEW_AUTH="$(codesign -dv "$APP" 2>&1 | grep -E '^Authority=' | head -1)"
+  if [ -z "$NEW_AUTH" ] || [ "$OLD_AUTH" != "$NEW_AUTH" ]; then
+    for SERVICE in ScreenCapture Accessibility; do
+      tccutil reset "$SERVICE" "$ID" >/dev/null 2>&1 || true
+      if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ]; then
+        sudo -u "$USER_NAME" tccutil reset "$SERVICE" "$ID" >/dev/null 2>&1 || true
+      fi
+    done
+  fi
+  rm -f "$STATE"
+fi
+
+xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+
+if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ]; then
+  sudo -u "$USER_NAME" /usr/bin/open "$APP" >/dev/null 2>&1 || true
+fi
+exit 0

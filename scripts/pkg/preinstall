@@ -1,0 +1,13 @@
+#!/bin/bash
+# Antes de instalar: guarda a assinatura da versão antiga, fecha o app e remove a versão antiga.
+APP="/Applications/Retrovisor.app"
+STATE="/tmp/retrovisor-assinatura-antiga"
+rm -f "$STATE"
+if [ -d "$APP" ]; then
+  codesign -dv "$APP" 2>&1 | grep -E '^Authority=' | head -1 > "$STATE" || true
+  echo "existia" >> "$STATE"
+fi
+pkill -x Retrovisor 2>/dev/null || true
+sleep 1
+rm -rf "$APP"
+exit 0

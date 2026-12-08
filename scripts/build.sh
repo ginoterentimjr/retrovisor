@@ -41,4 +41,30 @@ fi
 codesign --force --deep --sign "${SIGN_IDENTITY:--}" --identifier br.com.ginoterentim.retrovisor "$APP"
 codesign -dv "$APP" 2>&1 | grep -E "Authority|Signature" || true
 ditto -c -k --keepParent "$APP" dist/Retrovisor.zip
-echo "Pronto: dist/Retrovisor.zip"
+
+# Instalador .pkg: fecha o app, remove a versão antiga, instala a nova em Aplicativos e abre.
+PKGROOT="build/pkgroot"
+mkdir -p "$PKGROOT/Applications"
+ditto "$APP" "$PKGROOT/Applications/Retrovisor.app"
+pkgbuild --analyze --root "$PKGROOT" build/component.plist
+# Nunca "realocar": instala sempre em /Applications, mesmo que exista outra cópia do app no Mac.
+plutil -replace 0.BundleIsRelocatable -bool NO build/component.plist
+plutil -replace 0.BundleOverwriteAction -string upgrade build/component.plist
+pkgbuild --root "$PKGROOT" \
+  --component-plist build/component.plist \
+  --scripts scripts/pkg \
+  --identifier br.com.ginoterentim.retrovisor.pkg \
+  --version "$VERSION" \
+  --install-location / \
+  build/Retrovisor-component.pkg
+productbuild --package build/Retrovisor-component.pkg dist/Retrovisor.pkg
+
+# Imagem .dmg (arrastar para Aplicativos), como alternativa.
+DMGDIR="build/dmg"
+mkdir -p "$DMGDIR"
+ditto "$APP" "$DMGDIR/Retrovisor.app"
+ln -s /Applications "$DMGDIR/Aplicativos"
+hdiutil create -volname "Retrovisor" -srcfolder "$DMGDIR" -ov -format UDZO dist/Retrovisor.dmg >/dev/null
+
+ls -l dist
+echo "Pronto: dist/Retrovisor.pkg, dist/Retrovisor.dmg e dist/Retrovisor.zip"

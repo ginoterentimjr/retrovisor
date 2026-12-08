@@ -43,7 +43,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" dist/Retrovisor.zip \
+          cat > notas.md <<'NOTAS'
+          **Para instalar ou atualizar:** baixe o **Retrovisor.pkg** e abra. O instalador fecha o app, remove a versão antiga, coloca a nova em Aplicativos e abre o Retrovisor.
+
+          Se o macOS disser que não pode verificar o desenvolvedor: Ajustes do Sistema › Privacidade e Segurança › role até o fim › **Abrir Mesmo Assim**.
+
+          Alternativas: Retrovisor.dmg (arrastar para Aplicativos) ou, no Terminal, `curl -fsSL https://raw.githubusercontent.com/ginoterentimjr/retrovisor/main/install.sh | bash`
+          NOTAS
+          gh release create "$TAG" dist/Retrovisor.pkg dist/Retrovisor.dmg dist/Retrovisor.zip \
             --title "Retrovisor $TAG" \
-            --notes "Baixe o Retrovisor.zip ou instale pelo Terminal: curl -fsSL https://raw.githubusercontent.com/ginoterentimjr/retrovisor/main/install.sh | bash" \
+            --notes-file notas.md \
             --latest

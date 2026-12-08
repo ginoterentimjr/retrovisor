@@ -8,7 +8,13 @@ Com vários monitores ligados, você coloca uma janelinha na Tela 2 e vê nela o
 
 ## Instalar
 
-Abra o **Terminal** e cole:
+**Jeito mais fácil:** baixe o [**Retrovisor.pkg**](https://github.com/ginoterentimjr/retrovisor/releases/latest/download/Retrovisor.pkg) e abra. O instalador fecha o app (se estiver aberto), remove a versão antiga, coloca a nova em **Aplicativos** e abre o Retrovisor. Serve para instalar e para **atualizar**.
+
+Como o instalador não é assinado pela Apple, o macOS pode dizer que não consegue verificar o desenvolvedor. Nesse caso: *Ajustes do Sistema › Privacidade e Segurança*, role até o fim e clique em **Abrir Mesmo Assim**.
+
+Também há o [Retrovisor.dmg](https://github.com/ginoterentimjr/retrovisor/releases/latest/download/Retrovisor.dmg) (arrastar para Aplicativos).
+
+Ou, pelo **Terminal**:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ginoterentimjr/retrovisor/main/install.sh | bash
@@ -17,12 +23,13 @@ curl -fsSL https://raw.githubusercontent.com/ginoterentimjr/retrovisor/main/inst
 O comando baixa a versão mais recente, coloca o app em **Aplicativos** e abre.
 O mesmo comando serve para **atualizar**.
 
-Ou baixe o `Retrovisor.zip` na página [Releases](https://github.com/ginoterentimjr/retrovisor/releases/latest), descompacte e arraste para Aplicativos. Como o app não é assinado pela Apple, na primeira abertura use **botão direito › Abrir** (ou Ajustes do Sistema › Privacidade e Segurança › **Abrir Mesmo Assim**).
 
 ### Permissão (uma vez)
 
 Na primeira vez, o macOS pede permissão para **Gravação de Tela**. Ative o **Retrovisor** em
-*Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela* e abra o app de novo.
+*Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela* e depois clique em **Reabrir o Retrovisor** (na própria miniatura ou no ícone da barra de menus): o macOS só aplica a permissão quando o app é aberto de novo.
+
+Se a permissão aparece ligada mas a miniatura continua pedindo, é a permissão de uma versão anterior: selecione o Retrovisor na lista, remova com **–**, reabra o app e permita de novo.
 
 Requer macOS 13 (Ventura) ou mais recente. Funciona em Macs com Apple Silicon e Intel.
 
