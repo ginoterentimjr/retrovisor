@@ -164,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
         add(menu, "Permissão de Gravação de Tela…", #selector(openPermission), key: "")
+        add(menu, "Reabrir o Retrovisor", #selector(relaunchApp), key: "r")
         add(menu, "Como usar", #selector(showHelp), key: "")
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Sair do Retrovisor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -219,6 +220,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openPermission() {
         Self.openScreenRecordingSettings()
     }
+
+    /// Fecha e abre o app de novo (necessário para o macOS aplicar a permissão de Gravação de Tela).
+    static func relaunch() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        try? task.run()
+        NSApp.terminate(nil)
+    }
+
+    @objc private func relaunchApp() { Self.relaunch() }
 
     static func openScreenRecordingSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {

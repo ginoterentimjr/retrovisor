@@ -37,6 +37,8 @@ if [ -f Resources/icon-1024.png ]; then
   iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 fi
 
-codesign --force --deep --sign - --identifier br.com.ginoterentim.retrovisor "$APP"
+# Com SIGN_IDENTITY (certificado fixo), a permissão do macOS vale entre atualizações; sem ele, assinatura ad hoc.
+codesign --force --deep --sign "${SIGN_IDENTITY:--}" --identifier br.com.ginoterentim.retrovisor "$APP"
+codesign -dv "$APP" 2>&1 | grep -E "Authority|Signature" || true
 ditto -c -k --keepParent "$APP" dist/Retrovisor.zip
 echo "Pronto: dist/Retrovisor.zip"

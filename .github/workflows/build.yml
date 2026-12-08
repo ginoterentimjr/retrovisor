@@ -14,6 +14,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Preparar o certificado de assinatura (se configurado)
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          if [ -z "$MACOS_CERT_P12" ]; then echo "Sem certificado: assinatura ad hoc."; exit 0; fi
+          KC="$RUNNER_TEMP/assinatura.keychain-db"
+          security create-keychain -p temporaria "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p temporaria "$KC"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k temporaria "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-certificate -c "Retrovisor Gino Terentim" -p "$KC" > "$RUNNER_TEMP/cert.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+          echo "SIGN_IDENTITY=Retrovisor Gino Terentim" >> "$GITHUB_ENV"
+
       - name: Compilar o app
         env:
           VERSION: "1.0.${{ github.run_number }}"

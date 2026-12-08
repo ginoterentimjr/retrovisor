@@ -41,6 +41,8 @@ final class MirrorView: NSView {
     private let message = NSTextField(wrappingLabelWithString: "")
     private let actionButton = NSButton(title: "", target: nil, action: nil)
     private var buttonHandler: (() -> Void)?
+    private let secondButton = NSButton(title: "", target: nil, action: nil)
+    private var secondHandler: (() -> Void)?
     private var tracking: NSTrackingArea?
 
     var onDoubleClick: (() -> Void)?
@@ -97,6 +99,12 @@ final class MirrorView: NSView {
         actionButton.action = #selector(buttonPressed)
         addSubview(actionButton)
 
+        secondButton.bezelStyle = .rounded
+        secondButton.isHidden = true
+        secondButton.target = self
+        secondButton.action = #selector(secondPressed)
+        addSubview(secondButton)
+
         panel.isHidden = true
         addSubview(panel)
         hint.font = .systemFont(ofSize: 11, weight: .semibold)
@@ -149,10 +157,18 @@ final class MirrorView: NSView {
         let width = max(bounds.width - 32, 60)
         let textSize = message.sizeThatFits(NSSize(width: width, height: .greatestFiniteMagnitude))
         actionButton.sizeToFit()
+        secondButton.sizeToFit()
         let buttonHeight = actionButton.isHidden ? 0 : actionButton.frame.height + 10
         var y = (bounds.height - textSize.height - buttonHeight) / 2
         if !actionButton.isHidden {
-            actionButton.frame.origin = NSPoint(x: (bounds.width - actionButton.frame.width) / 2, y: y)
+            if secondButton.isHidden {
+                actionButton.frame.origin = NSPoint(x: (bounds.width - actionButton.frame.width) / 2, y: y)
+            } else {
+                let total = actionButton.frame.width + 8 + secondButton.frame.width
+                let x0 = (bounds.width - total) / 2
+                actionButton.frame.origin = NSPoint(x: x0, y: y)
+                secondButton.frame.origin = NSPoint(x: x0 + actionButton.frame.width + 8, y: y)
+            }
             y += buttonHeight
         }
         message.frame = NSRect(x: (bounds.width - width) / 2, y: y, width: width, height: textSize.height)
@@ -169,9 +185,18 @@ final class MirrorView: NSView {
         screenLayer.contents = nil
     }
 
-    func showMessage(_ text: String, button: String? = nil, handler: (() -> Void)? = nil) {
+    func showMessage(_ text: String, button: String? = nil, handler: (() -> Void)? = nil,
+                     second: String? = nil, secondAction: (() -> Void)? = nil) {
         message.stringValue = text
         message.isHidden = false
+        if let second {
+            secondButton.title = second
+            secondButton.isHidden = false
+            secondHandler = secondAction
+        } else {
+            secondButton.isHidden = true
+            secondHandler = nil
+        }
         if let button {
             actionButton.title = button
             actionButton.isHidden = false
@@ -187,9 +212,12 @@ final class MirrorView: NSView {
         message.isHidden = true
         actionButton.isHidden = true
         buttonHandler = nil
+        secondButton.isHidden = true
+        secondHandler = nil
     }
 
     @objc private func buttonPressed() { buttonHandler?() }
+    @objc private func secondPressed() { secondHandler?() }
 
     override func mouseDown(with event: NSEvent) {
         // ⌃ clique sempre abre o menu do Retrovisor.
@@ -444,10 +472,6 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
             mirrorView.showMessage("Clique com o botão direito aqui para escolher qual tela mostrar.")
             return
         }
-        guard CGPreflightScreenCaptureAccess() else {
-            showPermissionMessage()
-            return
-        }
         mirrorView.hideMessage()
 
         Task { @MainActor [weak self] in
@@ -516,20 +540,25 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
     private func handle(error: Error) {
         stopStream()
         mirrorView.clearImage()
-        if !CGPreflightScreenCaptureAccess() {
+        let declined = (error as? SCStreamError)?.code == .userDeclined
+        if declined || !CGPreflightScreenCaptureAccess() {
             showPermissionMessage()
             return
         }
         mirrorView.showMessage("Não foi possível mostrar a tela.\n\(error.localizedDescription)",
-                               button: "Tentar de novo") { [weak self] in self?.startCapture() }
+                               button: "Tentar de novo", handler: { [weak self] in self?.startCapture() },
+                               second: "Reabrir o Retrovisor", secondAction: { AppDelegate.relaunch() })
     }
 
     private func showPermissionMessage() {
         mirrorView.clearImage()
-        mirrorView.showMessage("O Retrovisor precisa de permissão para ver as telas.\nEm Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela, ative o Retrovisor e reabra o app.",
-                               button: "Abrir Ajustes") {
-            AppDelegate.openScreenRecordingSettings()
-        }
+        let text = "O macOS ainda não liberou a Gravação de Tela para o Retrovisor.\n"
+            + "1. Em Ajustes › Privacidade e Segurança › Gravação de Tela, ative o Retrovisor. "
+            + "Se já estiver ativo, remova-o com o botão \"–\" e ative de novo.\n"
+            + "2. Clique em \"Reabrir o Retrovisor\": a permissão só vale depois que o app é aberto de novo."
+        mirrorView.showMessage(text,
+                               button: "Abrir Ajustes", handler: { AppDelegate.openScreenRecordingSettings() },
+                               second: "Reabrir o Retrovisor", secondAction: { AppDelegate.relaunch() })
     }
 
     // SCStreamOutput — chega numa fila própria, a imagem é mostrada na fila principal.
