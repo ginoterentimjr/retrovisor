@@ -46,6 +46,18 @@ No botão direito também estão:
 - **Mostrar o cursor do mouse** na imagem espelhada.
 - **Esconder ao compartilhar a tela**: tenta deixar a miniatura de fora quando você compartilha a tela no Teams, Zoom ou Meet (nem todo app respeita).
 
+### Modo controle: clicar pela miniatura
+
+Ligue em **botão direito › Controlar a tela por aqui**. A miniatura ganha uma borda dourada e passa a funcionar como um controle remoto da tela original:
+
+- **Clique, clique duplo, botão direito, arrastar e rolar** na miniatura acontecem no ponto correspondente da tela espelhada. O cursor volta sozinho para onde estava.
+- Depois do clique, o que você **digitar** vai para o app que foi clicado na outra tela.
+- Para **mover a miniatura**, arraste pela faixa do alto dela ou segure **⌘** enquanto arrasta.
+- Para abrir o **menu do Retrovisor**, use **⌃ clique** (ou **⌥ + botão direito**).
+- Passar o mouse por cima não é repassado (menus que abrem só com *hover* não aparecem).
+
+Na primeira vez, o macOS pede a permissão de **Acessibilidade** (*Ajustes do Sistema › Privacidade e Segurança › Acessibilidade*): ela é o que permite ao app clicar por você.
+
 As telas são numeradas **da esquerda para a direita**, conforme a disposição em Ajustes › Telas.
 As miniaturas, com posição, tamanho e tela escolhida, voltam do jeito que estavam quando você reabre o app.
 No ícone da barra de menus dá para ligar **Abrir ao iniciar o Mac**.

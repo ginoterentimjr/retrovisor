@@ -12,6 +12,23 @@ struct MirrorSettings: Codable {
     var opacity: Double = 1.0
     var alwaysOnTop: Bool = true
     var hideFromSharing: Bool = true
+    /// Modo controle: cliques, arrastes e rolagem na miniatura vão para a tela original.
+    var interactive: Bool = false
+
+    init() {}
+
+    // Leitura tolerante: campos que não existiam em versões antigas usam o valor padrão.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        displayID = try c.decodeIfPresent(UInt32.self, forKey: .displayID)
+        frame = try c.decodeIfPresent(String.self, forKey: .frame)
+        fps = try c.decodeIfPresent(Int.self, forKey: .fps) ?? 15
+        showCursor = try c.decodeIfPresent(Bool.self, forKey: .showCursor) ?? true
+        opacity = try c.decodeIfPresent(Double.self, forKey: .opacity) ?? 1.0
+        alwaysOnTop = try c.decodeIfPresent(Bool.self, forKey: .alwaysOnTop) ?? true
+        hideFromSharing = try c.decodeIfPresent(Bool.self, forKey: .hideFromSharing) ?? true
+        interactive = try c.decodeIfPresent(Bool.self, forKey: .interactive) ?? false
+    }
 }
 
 // MARK: - Vista da miniatura
@@ -29,6 +46,20 @@ final class MirrorView: NSView {
     var onDoubleClick: (() -> Void)?
     var onNumberKey: ((Int) -> Void)?
     var onHover: ((Bool) -> Void)?
+
+    /// Modo controle: os gestos são repassados para a tela original.
+    var interactive = false {
+        didSet {
+            layer?.borderWidth = interactive ? 2 : 0
+            layer?.borderColor = NSColor(calibratedRed: 0.91, green: 0.71, blue: 0.28, alpha: 1).cgColor
+        }
+    }
+    var onRemoteClick: ((NSPoint, CGMouseButton, Int) -> Void)?
+    var onRemoteDrag: ((NSPoint, NSPoint) -> Void)?
+    var onRemoteScroll: ((NSPoint, NSEvent) -> Void)?
+    private var remoteDown: NSPoint?
+    /// Faixa no alto da miniatura que continua servindo para arrastar a janela.
+    private let dragStrip: CGFloat = 22
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -128,10 +159,53 @@ final class MirrorView: NSView {
     @objc private func buttonPressed() { buttonHandler?() }
 
     override func mouseDown(with event: NSEvent) {
-        if event.clickCount == 2 {
+        // ⌃ clique sempre abre o menu do Retrovisor.
+        if event.modifierFlags.contains(.control), let menu {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            return
+        }
+        let p = convert(event.locationInWindow, from: nil)
+        if interactive, !event.modifierFlags.contains(.command), p.y < bounds.height - dragStrip {
+            remoteDown = p
+            return
+        }
+        remoteDown = nil
+        if event.clickCount == 2 && !interactive {
             onDoubleClick?()
         } else {
             window?.performDrag(with: event)
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard let start = remoteDown else { return super.mouseUp(with: event) }
+        remoteDown = nil
+        let end = convert(event.locationInWindow, from: nil)
+        if hypot(end.x - start.x, end.y - start.y) > 4 {
+            onRemoteDrag?(start, end)
+        } else {
+            onRemoteClick?(start, .left, event.clickCount)
+        }
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        if interactive && !event.modifierFlags.contains(.option) { return }
+        super.rightMouseDown(with: event)
+    }
+
+    override func rightMouseUp(with event: NSEvent) {
+        if interactive && !event.modifierFlags.contains(.option) {
+            onRemoteClick?(convert(event.locationInWindow, from: nil), .right, 1)
+            return
+        }
+        super.rightMouseUp(with: event)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        if interactive {
+            onRemoteScroll?(convert(event.locationInWindow, from: nil), event)
+        } else {
+            super.scrollWheel(with: event)
         }
     }
 
@@ -199,6 +273,10 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         mirrorView.onDoubleClick = { [weak self] in self?.nextDisplay() }
         mirrorView.onNumberKey = { [weak self] n in self?.selectDisplay(number: n) }
         mirrorView.onHover = { [weak self] inside in self?.setHover(inside) }
+        mirrorView.onRemoteClick = { [weak self] p, button, clicks in self?.remoteClick(at: p, button: button, clicks: clicks) }
+        mirrorView.onRemoteDrag = { [weak self] a, b in self?.remoteDrag(from: a, to: b) }
+        mirrorView.onRemoteScroll = { [weak self] p, event in self?.remoteScroll(at: p, event: event) }
+        mirrorView.interactive = settings.interactive
 
         placeWindow()
         if self.settings.displayID == nil || Displays.info(for: self.settings.displayID!) == nil {
@@ -281,7 +359,9 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
 
     private func updateBadge() {
         if let id = settings.displayID, let info = Displays.info(for: id) {
-            mirrorView.badge.stringValue = "  \(info.label)  "
+            mirrorView.badge.stringValue = settings.interactive
+                ? "  \(info.label) · controle ligado  "
+                : "  \(info.label)  "
             window.title = "Retrovisor — \(info.label)"
         } else {
             mirrorView.badge.stringValue = "  Nenhuma tela  "
@@ -431,6 +511,69 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         }
     }
 
+    // MARK: Modo controle
+
+    /// Converte um ponto da miniatura para o ponto real na tela espelhada (coordenadas globais).
+    private func targetPoint(for p: NSPoint) -> CGPoint? {
+        guard let id = settings.displayID, Displays.info(for: id) != nil else { return nil }
+        let display = CGDisplayBounds(id)
+        let view = mirrorView.bounds
+        guard display.width > 0, display.height > 0, view.width > 0, view.height > 0 else { return nil }
+        let aspect = display.width / display.height
+        var image = view
+        if view.width / view.height > aspect {
+            let w = view.height * aspect
+            image = NSRect(x: (view.width - w) / 2, y: 0, width: w, height: view.height)
+        } else {
+            let h = view.width / aspect
+            image = NSRect(x: 0, y: (view.height - h) / 2, width: view.width, height: h)
+        }
+        guard image.contains(p) else { return nil }
+        let u = (p.x - image.minX) / image.width
+        let v = (image.maxY - p.y) / image.height
+        return CGPoint(x: display.minX + u * display.width, y: display.minY + v * display.height)
+    }
+
+    private func ensureTrusted() -> Bool {
+        if RemoteInput.isTrusted { return true }
+        RemoteInput.requestTrust()
+        mirrorView.showMessage("Para clicar pela miniatura, o Retrovisor precisa de permissão de Acessibilidade.\nEm Ajustes do Sistema › Privacidade e Segurança › Acessibilidade, ative o Retrovisor.",
+                               button: "Abrir Ajustes") { [weak self] in
+            RemoteInput.openAccessibilitySettings()
+            self?.mirrorView.hideMessage()
+        }
+        return false
+    }
+
+    private func remoteClick(at p: NSPoint, button: CGMouseButton, clicks: Int) {
+        guard ensureTrusted(), let target = targetPoint(for: p) else { return }
+        RemoteInput.click(at: target, button: button, clicks: clicks)
+    }
+
+    private func remoteDrag(from a: NSPoint, to b: NSPoint) {
+        guard ensureTrusted(), let start = targetPoint(for: a), let end = targetPoint(for: b) else { return }
+        RemoteInput.drag(from: start, to: end)
+    }
+
+    private func remoteScroll(at p: NSPoint, event: NSEvent) {
+        guard RemoteInput.isTrusted, let target = targetPoint(for: p) else { return }
+        RemoteInput.scroll(at: target, event: event)
+    }
+
+    @objc private func toggleInteractive() {
+        settings.interactive.toggle()
+        mirrorView.interactive = settings.interactive
+        updateBadge()
+        if settings.interactive { _ = ensureTrusted() } else { mirrorView.hideMessage() }
+        onChange?()
+    }
+
+    func setInteractive(_ on: Bool) {
+        if settings.interactive != on { toggleInteractive() }
+    }
+
+    var isInteractive: Bool { settings.interactive }
+
     // MARK: Troca de tela
 
     func selectDisplay(id: CGDirectDisplayID) {
@@ -477,6 +620,7 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         }
 
         menu.addItem(.separator())
+        menu.addItem(toggle("Controlar a tela por aqui (cliques vão para a tela original)", settings.interactive, #selector(toggleInteractive)))
         menu.addItem(toggle("Sempre na frente", settings.alwaysOnTop, #selector(toggleOnTop)))
         menu.addItem(toggle("Mostrar o cursor do mouse", settings.showCursor, #selector(toggleCursor)))
         menu.addItem(toggle("Esconder ao compartilhar a tela", settings.hideFromSharing, #selector(toggleSharing)))

@@ -19,6 +19,7 @@ if [ -d "$DEST/Retrovisor.app" ]; then
   rm -rf "$DEST/Retrovisor.app"
   # Cada versão nova é uma assinatura nova: limpa a permissão antiga para o macOS pedir de novo.
   tccutil reset ScreenCapture br.com.ginoterentim.retrovisor >/dev/null 2>&1 || true
+  tccutil reset Accessibility br.com.ginoterentim.retrovisor >/dev/null 2>&1 || true
 fi
 
 ditto "$TMP/Retrovisor.app" "$DEST/Retrovisor.app"

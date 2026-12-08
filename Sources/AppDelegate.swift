@@ -238,6 +238,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         • "Identificar as telas" mostra o número de cada monitor.
         • Arraste a miniatura para qualquer lugar; puxe as bordas para mudar o tamanho.
         • ⌘N abre outra miniatura; você pode ter várias ao mesmo tempo.
+
+        Modo controle (botão direito › "Controlar a tela por aqui"):
+        • Clique, clique duplo, arraste e rolagem na miniatura acontecem na tela original; o cursor volta sozinho.
+        • Depois do clique, o que você digitar vai para o app que foi clicado.
+        • Para mover a miniatura: arraste pela faixa do alto ou segure ⌘ enquanto arrasta.
+        • Para abrir o menu do Retrovisor: ⌃ clique (ou ⌥ + botão direito).
+        • Na primeira vez, permita o Retrovisor em Ajustes › Privacidade e Segurança › Acessibilidade.
         """
         alert.runModal()
     }
