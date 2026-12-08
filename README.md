@@ -30,8 +30,9 @@ Requer macOS 13 (Ventura) ou mais recente. Funciona em Macs com Apple Silicon e 
 
 | Ação | Como fazer |
 |---|---|
-| Escolher qual tela mostrar | **Botão direito** na miniatura › escolha *Tela 1, 2, 3…* |
-| Passar para a próxima tela | **Clique duplo** na miniatura |
+| Escolher qual tela mostrar | Passe o mouse sobre a miniatura e clique no número do monitor no **painel lateral** (o nome aparece ao passar o mouse). Ou **botão direito** › *Tela 1, 2, 3…* |
+| Ligar/desligar o modo controle | Botão da **mãozinha** no painel lateral |
+| Passar para a próxima tela | **Clique duplo** na miniatura (com o controle desligado) |
 | Ir direto para uma tela | Com a miniatura selecionada, tecle **1** a **9** |
 | Saber qual monitor é qual | Ícone na barra de menus › **Identificar as telas** (⌘I) |
 | Mover / redimensionar | Arraste a miniatura; puxe as bordas |
@@ -48,10 +49,11 @@ No botão direito também estão:
 
 ### Modo controle: clicar pela miniatura
 
-Ligue em **botão direito › Controlar a tela por aqui**. A miniatura ganha uma borda dourada e passa a funcionar como um controle remoto da tela original:
+Ligue no botão da **mãozinha** do painel lateral (ou em **botão direito › Controlar a tela por aqui**). A miniatura ganha uma borda dourada e passa a funcionar como um controle remoto da tela original:
 
 - **Clique, clique duplo, botão direito, arrastar e rolar** na miniatura acontecem no ponto correspondente da tela espelhada. O cursor volta sozinho para onde estava.
 - Depois do clique, o que você **digitar** vai para o app que foi clicado na outra tela.
+- O **painel lateral** continua funcionando: dá para trocar de monitor e desligar o controle a qualquer momento.
 - Para **mover a miniatura**, arraste pela faixa do alto dela ou segure **⌘** enquanto arrasta.
 - Para abrir o **menu do Retrovisor**, use **⌃ clique** (ou **⌥ + botão direito**).
 - Passar o mouse por cima não é repassado (menus que abrem só com *hover* não aparecem).

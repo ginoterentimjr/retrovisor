@@ -58,6 +58,8 @@ final class MirrorView: NSView {
     var onRemoteDrag: ((NSPoint, NSPoint) -> Void)?
     var onRemoteScroll: ((NSPoint, NSEvent) -> Void)?
     private var remoteDown: NSPoint?
+    let panel = MonitorPanel()
+    private let hint = NSTextField(labelWithString: "")
     /// Faixa no alto da miniatura que continua servindo para arrastar a janela.
     private let dragStrip: CGFloat = 22
 
@@ -94,6 +96,33 @@ final class MirrorView: NSView {
         actionButton.target = self
         actionButton.action = #selector(buttonPressed)
         addSubview(actionButton)
+
+        panel.isHidden = true
+        addSubview(panel)
+        hint.font = .systemFont(ofSize: 11, weight: .semibold)
+        hint.textColor = .white
+        hint.drawsBackground = true
+        hint.backgroundColor = NSColor.black.withAlphaComponent(0.8)
+        hint.isBezeled = false
+        hint.isHidden = true
+        addSubview(hint)
+        panel.onHint = { [weak self] text, view in self?.showHint(text, for: view) }
+    }
+
+    func setPanelVisible(_ visible: Bool) {
+        panel.isHidden = !visible
+        if !visible { hint.isHidden = true }
+    }
+
+    private func showHint(_ text: String?, for view: NSView) {
+        guard let text, !panel.isHidden else { hint.isHidden = true; return }
+        hint.stringValue = "  \(text)  "
+        hint.sizeToFit()
+        let center = convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), from: view)
+        var y = center.y - hint.frame.height / 2
+        y = min(max(y, 4), bounds.height - hint.frame.height - 4)
+        hint.frame.origin = NSPoint(x: panel.frame.maxX + 6, y: y)
+        hint.isHidden = false
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) não usado") }
@@ -111,7 +140,11 @@ final class MirrorView: NSView {
         CATransaction.commit()
 
         badge.sizeToFit()
-        badge.frame.origin = NSPoint(x: 8, y: 8)
+        badge.frame.origin = NSPoint(x: max(bounds.width - badge.frame.width - 8, 8), y: 8)
+
+        let panelSize = panel.arrange(maxHeight: bounds.height - 12)
+        panel.frame = NSRect(x: 6, y: (bounds.height - panelSize.height) / 2,
+                             width: panelSize.width, height: panelSize.height)
 
         let width = max(bounds.width - 32, 60)
         let textSize = message.sizeThatFits(NSSize(width: width, height: .greatestFiniteMagnitude))
@@ -277,6 +310,12 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         mirrorView.onRemoteDrag = { [weak self] a, b in self?.remoteDrag(from: a, to: b) }
         mirrorView.onRemoteScroll = { [weak self] p, event in self?.remoteScroll(at: p, event: event) }
         mirrorView.interactive = settings.interactive
+        mirrorView.panel.onSelect = { [weak self] id in self?.selectDisplay(id: id) }
+        mirrorView.panel.onToggleControl = { [weak self] in self?.toggleInteractive() }
+        mirrorView.panel.onMenu = { [weak self] button in
+            guard let menu = self?.mirrorView.menu else { return }
+            menu.popUp(positioning: nil, at: NSPoint(x: button.bounds.maxX + 4, y: button.bounds.maxY), in: button)
+        }
 
         placeWindow()
         if self.settings.displayID == nil || Displays.info(for: self.settings.displayID!) == nil {
@@ -351,10 +390,17 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             window.standardWindowButton(kind)?.isHidden = !inside
         }
+        if inside { refreshPanel() }
+        mirrorView.setPanelVisible(inside)
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.15
             mirrorView.badge.animator().alphaValue = inside ? 1 : 0
         }
+    }
+
+    private func refreshPanel() {
+        mirrorView.panel.update(displays: Displays.all(), current: settings.displayID, interactive: settings.interactive)
+        mirrorView.needsLayout = true
     }
 
     private func updateBadge() {
@@ -366,7 +412,7 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         } else {
             mirrorView.badge.stringValue = "  Nenhuma tela  "
         }
-        mirrorView.needsLayout = true
+        refreshPanel()
     }
 
     var menuTitle: String {

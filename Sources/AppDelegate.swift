@@ -232,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.messageText = "Como usar o Retrovisor"
         alert.informativeText = """
         • Cada miniatura mostra, ao vivo, o que está em outra tela.
+        • Passe o mouse sobre a miniatura: aparece um painel lateral com um botão por monitor (o nome aparece ao passar o mouse), o botão do modo controle e o botão de mais opções.
         • Botão direito na miniatura: escolher a tela, tamanho, fluidez, opacidade e mais.
         • Clique duplo: passa para a próxima tela.
         • Teclas 1 a 9 (com a miniatura selecionada): mostra a tela com esse número.
@@ -239,7 +240,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         • Arraste a miniatura para qualquer lugar; puxe as bordas para mudar o tamanho.
         • ⌘N abre outra miniatura; você pode ter várias ao mesmo tempo.
 
-        Modo controle (botão direito › "Controlar a tela por aqui"):
+        Modo controle (botão da mãozinha no painel lateral, ou botão direito › "Controlar a tela por aqui"):
         • Clique, clique duplo, arraste e rolagem na miniatura acontecem na tela original; o cursor volta sozinho.
         • Depois do clique, o que você digitar vai para o app que foi clicado.
         • Para mover a miniatura: arraste pela faixa do alto ou segure ⌘ enquanto arrasta.
