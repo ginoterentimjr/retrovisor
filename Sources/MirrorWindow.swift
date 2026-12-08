@@ -613,10 +613,10 @@ final class MirrorController: NSObject, NSWindowDelegate, NSMenuDelegate, SCStre
         if RemoteInput.isTrusted { return true }
         RemoteInput.requestTrust()
         mirrorView.showMessage("Para clicar pela miniatura, o Retrovisor precisa de permissão de Acessibilidade.\nEm Ajustes do Sistema › Privacidade e Segurança › Acessibilidade, ative o Retrovisor.",
-                               button: "Abrir Ajustes") { [weak self] in
+                               button: "Abrir Ajustes", handler: { [weak self] in
             RemoteInput.openAccessibilitySettings()
             self?.mirrorView.hideMessage()
-        }
+        })
         return false
     }
 
