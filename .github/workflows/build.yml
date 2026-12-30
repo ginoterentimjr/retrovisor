@@ -33,6 +33,8 @@ jobs:
           cat > notas.md <<'NOTAS'
           **Para instalar ou atualizar:** baixe o **Retrovisor.pkg** e abra. O instalador fecha o app, remove a versão antiga, coloca a nova em Aplicativos e abre o Retrovisor.
 
+          **Instale à mão só desta vez.** O Retrovisor passa a se atualizar sozinho, quando não está em uso, e recebe uma assinatura fixa do seu Mac. As permissões de Gravação de Tela e de Acessibilidade são pedidas uma última vez.
+
           Se o macOS disser que não pode verificar o desenvolvedor: Ajustes do Sistema › Privacidade e Segurança › role até o fim › **Abrir Mesmo Assim**.
 
           Alternativas: Retrovisor.dmg (arrastar para Aplicativos) ou, no Terminal, `curl -fsSL https://raw.githubusercontent.com/ginoterentimjr/retrovisor/main/install.sh | bash`
