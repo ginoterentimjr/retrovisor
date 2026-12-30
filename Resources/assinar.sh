@@ -27,6 +27,12 @@ if [ -z "$(identidade)" ]; then
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$P" "$KC" >/dev/null 2>>"$LOG"
 fi
 H=$(identidade); [ -n "$H" ] || { log "A assinatura deste Mac não foi encontrada"; exit 1; }
+# O codesign só encontra a chave se o chaveiro estiver na lista de busca do usuário: entra agora e sai ao terminar.
+LISTA=(); while IFS= read -r k; do k="${k#*\"}"; k="${k%\"*}"; [ -n "$k" ] && [ "$k" != "$KC" ] && LISTA+=("$k"); done < <(security list-keychains -d user)
+devolver() { [ ${#LISTA[@]} -gt 0 ] && security list-keychains -d user -s "${LISTA[@]}" >>"$LOG" 2>&1; rm -rf "$TMP"; }
+trap devolver EXIT; trap 'exit 1' INT TERM HUP
+[ ${#LISTA[@]} -gt 0 ] || { log "A lista de chaveiros não pôde ser lida"; exit 1; }
+security list-keychains -d user -s "${LISTA[@]}" "$KC" >>"$LOG" 2>&1
 codesign --force --sign "$H" --keychain "$KC" --timestamp=none --identifier "$ID" "$APP" >>"$LOG" 2>&1 || { log "O codesign recusou a assinatura"; exit 1; }
 codesign --verify --strict "$APP" >>"$LOG" 2>&1 || { log "A assinatura não passou na conferência"; exit 1; }
 log "Assinado com $H"

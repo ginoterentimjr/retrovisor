@@ -10,10 +10,10 @@ espera() { for _ in $(seq 1 "$2"); do eval "$1" && return 0; sleep 1; done; retu
 publicar() { cp "$W/$1.zip" "$W/pub.zip"; S=$(shasum -a 256 "$W/pub.zip" | cut -d' ' -f1); [ "${2:-}" = ruim ] && S=$(printf '0%.0s' $(seq 64)); printf '{"tag_name":"v1.0.%s","assets":[{"name":"Retrovisor.zip","browser_download_url":"file://%s","digest":"sha256:%s"}]}' "$1" "$W/pub.zip" "$S" > "$W/f.json"; }
 bloquear() { osascript -l JavaScript -e 'ObjC.import("Foundation"); $.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately("com.apple.screenIsLocked", $(), $(), true)' >/dev/null; }
 for n in 1 2 3 4; do SWIFT_EXTRA="-D PROVA" VERSION="1.0.$n" BUILD_NUMBER=$n ./scripts/build.sh >"$W/b$n.log" 2>&1 || { tail -30 "$W/b$n.log"; exit 1; }; cp dist/Retrovisor.zip "$W/$n.zip"; [ $n = 1 ] && cp dist/Retrovisor.pkg "$W/1.pkg"; done
-echo "--- assinatura direta"; rm -f "$LOG"; ditto -x -k "$W/1.zip" "$W/teste"; bash -x Resources/assinar.sh "$W/teste/Retrovisor.app" 2>&1 | grep -Ev "openssl rand|P=|T=|-p |-P |pass:|cat " | tail -40; echo "codigo ${PIPESTATUS[0]}"; cat "$LOG"
+echo "--- assinatura direta"; rm -f "$LOG"; ditto -x -k "$W/1.zip" "$W/teste"; L1=$(security list-keychains -d user); bash Resources/assinar.sh "$W/teste/Retrovisor.app"; echo "codigo $?"; ok "a lista de chaveiros volta ao que era" '[ "$(security list-keychains -d user)" = "$L1" ]'; cat "$LOG"
 codesign -dvv "$W/teste/Retrovisor.app" 2>&1 | grep -E "Authority|Signature"
-[ -n "${SO_ASSINAR:-}" ] && exit 0
-rm -f "$LOG"; defaults write $ID provaFonte "file://$W/f.json"; publicar 1
+codesign --verify --strict "$W/teste/Retrovisor.app" || { echo "FALHOU  assinatura"; exit 1; }
+rm -rf "$HOME/Library/Application Support/Retrovisor"; rm -f "$LOG"; defaults write $ID provaFonte "file://$W/f.json"; publicar 1
 sudo installer -pkg "$W/1.pkg" -target / >/dev/null; open "$A"
 ok "a versão instalada recebe a assinatura fixa" 'espera "codesign -dvv $A 2>&1 | grep -q \"Authority=Retrovisor (assinatura local)\"" 60'
 ok "reabre depois de assinar" 'espera "pgrep -x Retrovisor >/dev/null && grep -q \"Versão 1.0.1 aberta\" \"$LOG\"" 40'
