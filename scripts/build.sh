@@ -13,16 +13,18 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" dist
 
 for arch in arm64 x86_64; do
   echo "Compilando para ${arch}..."
-  swiftc -O -swift-version 5 -parse-as-library \
+  swiftc -O -swift-version 5 -parse-as-library ${SWIFT_EXTRA:-} \
     -target "$arch-apple-macos13.0" \
     -o "build/Retrovisor-$arch" \
     Sources/*.swift \
     -framework Cocoa -framework ScreenCaptureKit -framework CoreMedia \
-    -framework CoreVideo -framework ServiceManagement
+    -framework CoreVideo -framework ServiceManagement -framework Security -framework CryptoKit
 done
 lipo -create -output "$APP/Contents/MacOS/Retrovisor" build/Retrovisor-arm64 build/Retrovisor-x86_64
 
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/assinar.sh Resources/trocar.sh "$APP/Contents/Resources/"
+chmod 755 "$APP/Contents/Resources/"*.sh
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$APP/Contents/Info.plist"
 

@@ -14,13 +14,15 @@ ditto -x -k "$TMP/Retrovisor.zip" "$TMP"
 
 if [ -d "$DEST/Retrovisor.app" ]; then
   echo "Atualizando a versão instalada…"
-  OLD_AUTH="$(codesign -dv "$DEST/Retrovisor.app" 2>&1 | grep -E '^Authority=' | head -1 || true)"
-  NEW_AUTH="$(codesign -dv "$TMP/Retrovisor.app" 2>&1 | grep -E '^Authority=' | head -1 || true)"
+  OLD_AUTH="$(codesign -dvv "$DEST/Retrovisor.app" 2>&1 | grep -E '^Authority=' | head -1 || true)"
+  NEW_AUTH="$(codesign -dvv "$TMP/Retrovisor.app" 2>&1 | grep -E '^Authority=' | head -1 || true)"
   pkill -x Retrovisor 2>/dev/null || true
   sleep 1
   rm -rf "$DEST/Retrovisor.app"
   # Se a assinatura mudou (ou é ad hoc), a permissão antiga não vale mais: limpa para o macOS pedir de novo.
-  if [ -z "$NEW_AUTH" ] || [ "$OLD_AUTH" != "$NEW_AUTH" ]; then
+  if [ "$OLD_AUTH" = "Authority=Retrovisor (assinatura local)" ]; then
+    : # assinatura fixa deste Mac: o próprio app a recoloca ao abrir
+  elif [ -z "$NEW_AUTH" ] || [ "$OLD_AUTH" != "$NEW_AUTH" ]; then
     tccutil reset ScreenCapture br.com.ginoterentim.retrovisor >/dev/null 2>&1 || true
     tccutil reset Accessibility br.com.ginoterentim.retrovisor >/dev/null 2>&1 || true
     echo "As permissões foram zeradas: o macOS vai pedir de novo (Gravação de Tela e, se usar o controle, Acessibilidade)."

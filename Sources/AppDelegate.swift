@@ -22,12 +22,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var screenChangeWork: DispatchWorkItem?
     private var saveWork: DispatchWorkItem?
     private var terminating = false
+    private let atualizador = Atualizador()
+    private var reabrindo = false
 
     private static let storeKey = "miniaturas"
 
     // MARK: Ciclo de vida
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if atualizador.aoAbrir() {
+            reabrindo = true
+            NSApp.terminate(nil)
+            return
+        }
         buildMainMenu()
         buildStatusItem()
 
@@ -47,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification,
                                                object: nil)
+        atualizador.emUso = { [weak self] in self?.controllers.isEmpty == false }
+        atualizador.iniciar()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -59,7 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         terminating = true
+        guard !reabrindo else { return } // nada foi aberto: as miniaturas salvas continuam como estavam
         saveNow()
+        atualizador.aoSair()
     }
 
     // MARK: Miniaturas
@@ -167,6 +178,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(menu, "Reabrir o Retrovisor", #selector(relaunchApp), key: "r")
         add(menu, "Como usar", #selector(showHelp), key: "")
         menu.addItem(.separator())
+        if let nova = atualizador.pronta {
+            add(menu, "Instalar a versão \(nova) agora", #selector(installUpdate), key: "")
+        } else {
+            add(menu, "Procurar versão nova…", #selector(checkUpdate), key: "")
+        }
+        add(menu, "Atualizar sozinho", #selector(toggleAutoUpdate), key: "").state = atualizador.sozinho ? .on : .off
+        let atual = NSMenuItem(title: "Versão \(atualizador.versao)", action: nil, keyEquivalent: "")
+        atual.isEnabled = false
+        menu.addItem(atual)
+        menu.addItem(.separator())
         let quit = NSMenuItem(title: "Sair do Retrovisor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
     }
@@ -214,6 +235,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.messageText = "Não foi possível alterar a abertura automática."
             alert.informativeText = "Verifique se o Retrovisor está na pasta Aplicativos.\n\(error.localizedDescription)"
             alert.runModal()
+        }
+    }
+
+    @objc private func installUpdate() { atualizador.instalarAgora() }
+    @objc private func toggleAutoUpdate() { atualizador.sozinho.toggle() }
+    @objc private func checkUpdate() {
+        Task {
+            let resposta = await atualizador.procurar(manual: true)
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = resposta
+            if atualizador.pronta != nil {
+                alert.informativeText = "O Retrovisor fecha e abre de novo em poucos segundos. Se preferir, ele instala sozinho quando não estiver em uso."
+                alert.addButton(withTitle: "Instalar agora")
+                alert.addButton(withTitle: "Depois")
+                if alert.runModal() == .alertFirstButtonReturn { atualizador.instalarAgora() }
+            } else {
+                alert.runModal()
+            }
         }
     }
 

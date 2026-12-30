@@ -7,8 +7,10 @@ USER_NAME="$(stat -f%Su /dev/console 2>/dev/null)"
 
 if [ -f "$STATE" ]; then
   OLD_AUTH="$(grep -E '^Authority=' "$STATE" | head -1)"
-  NEW_AUTH="$(codesign -dv "$APP" 2>&1 | grep -E '^Authority=' | head -1)"
-  if [ -z "$NEW_AUTH" ] || [ "$OLD_AUTH" != "$NEW_AUTH" ]; then
+  NEW_AUTH="$(codesign -dvv "$APP" 2>&1 | grep -E '^Authority=' | head -1)"
+  if [ "$OLD_AUTH" = "Authority=Retrovisor (assinatura local)" ]; then
+    : # assinatura fixa deste Mac: o próprio app a recoloca ao abrir, e as permissões continuam valendo
+  elif [ -z "$NEW_AUTH" ] || [ "$OLD_AUTH" != "$NEW_AUTH" ]; then
     for SERVICE in ScreenCapture Accessibility; do
       tccutil reset "$SERVICE" "$ID" >/dev/null 2>&1 || true
       if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ]; then
@@ -19,6 +21,8 @@ if [ -f "$STATE" ]; then
   rm -f "$STATE"
 fi
 
+# O app pertence a quem usa o Mac, para conseguir se atualizar sozinho.
+if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ]; then chown -R "$USER_NAME":admin "$APP"; fi
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
 
 if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ]; then

@@ -29,6 +29,12 @@ O mesmo comando serve para **atualizar**.
 Na primeira vez, o macOS pede permissão para **Gravação de Tela**. Ative o **Retrovisor** em
 *Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela* e depois clique em **Reabrir o Retrovisor** (na própria miniatura ou no ícone da barra de menus): o macOS só aplica a permissão quando o app é aberto de novo.
 
+A partir da versão com atualização automática, o app recebe uma **assinatura fixa deste Mac** na primeira vez em que abre. A permissão é pedida uma última vez e continua valendo nas versões seguintes.
+
+### Atualização automática
+
+O Retrovisor procura versões novas a cada 6 horas e prepara tudo em segundo plano. A troca só acontece quando ele não está em uso: com a tela bloqueada, sem miniaturas abertas, ao sair ou ao abrir. No ícone da barra de menus dá para procurar na hora, instalar já ou desligar o *Atualizar sozinho*. O registro fica em `~/Library/Logs/Retrovisor.log`.
+
 Se a permissão aparece ligada mas a miniatura continua pedindo, é a permissão de uma versão anterior: selecione o Retrovisor na lista, remova com **–**, reabra o app e permita de novo.
 
 Requer macOS 13 (Ventura) ou mais recente. Funciona em Macs com Apple Silicon e Intel.
