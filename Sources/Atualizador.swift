@@ -57,7 +57,7 @@ final class Atualizador {
     }
 
     func iniciar() {
-        if !Self.assinadoAqui(Bundle.main.bundleURL) { Self.anotar("Versão \(versao) sem a assinatura fixa") } else { Self.anotar("Versão \(versao) aberta") }
+        if !Self.assinadoAqui(Bundle.main.bundleURL) { Self.anotar("Versão \(versao) sem a assinatura fixa") } else { Self.anotar("Versão \(versao) aberta"); UserDefaults.standard.removeObject(forKey: "tentouAssinar") }
         pronta = versaoPreparada()
         DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.momentoLivre("tela bloqueada") } }
         relogio = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in Task { @MainActor in await self?.procurar() } }
