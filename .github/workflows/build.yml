@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Provar a atualização automática
+        timeout-minutes: 12
         run: ./scripts/provar-atualizacao.sh
 
       - name: Compilar o app
